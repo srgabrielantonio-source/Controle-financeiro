@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elite Bank | Minimal</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --gold: #C5A059;
+            --black: #0A0A0A;
+            --card: #151515;
+            --income: #2DFF73; /* Verde Neon suave */
+            --expense: #FF4B4B; /* Vermelho vibrante */
+            --invest: #00A3FF; /* Azul Elétrico */
+            --text: #F5F5F5;
+            --text-dim: #707070;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Inter', -apple-system, sans-serif; }
+        body { background: var(--black); color: var(--text); margin: 0; padding: 0; display: flex; justify-content: center; }
+        
+        .app-container { width: 100%; max-width: 400px; padding: 25px; display: flex; flex-direction: column; gap: 20px; min-height: 100vh; }
+
+        /* HEADER */
+        header { display: flex; justify-content: space-between; align-items: center; }
+        .user-profile { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.9rem; }
+        .dot { width: 8px; height: 8px; background: var(--gold); border-radius: 50%; box-shadow: 0 0 10px var(--gold); }
+
+        /* SALDO PRINCIPAL (VERDE) */
+        .hero-card { padding: 20px 0; border-bottom: 1px solid #222; }
+        .hero-card small { color: var(--text-dim); text-transform: uppercase; font-size: 0.65rem; letter-spacing: 2px; }
+        .hero-card h1 { font-size: 2.8rem; margin: 10px 0; color: var(--income); font-weight: 700; }
+
+        /* STATS (DOURADO E VERMELHO) */
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .stat-item { background: var(--card); padding: 15px; border-radius: 20px; border: 1px solid #222; }
+        .stat-item small { display: block; color: var(--text-dim); font-size: 0.6rem; margin-bottom: 5px; }
+        .stat-item b { font-size: 1.1rem; }
+
+        /* GRÁFICO (CENTRO) */
+        .chart-area { position: relative; display: flex; justify-content: center; align-items: center; padding: 10px 0; }
+        .canvas-container { width: 160px; height: 160px; }
+        .chart-info { position: absolute; text-align: center; }
+        .chart-info span { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; }
+
+        /* BOTÕES DE AÇÃO */
+        .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .btn { background: var(--card); border: 1px solid #222; border-radius: 20px; padding: 15px 5px; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .btn:active { transform: scale(0.92); background: #1a1a1a; }
+        .btn i { font-size: 1.2rem; }
+        .btn span { font-size: 0.7rem; color: var(--text-dim); font-weight: 500; }
+
+        /* LISTA DE TRANSAÇÕES */
+        .list-header { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .list-header b { font-size: 0.8rem; color: var(--gold); letter-spacing: 1px; }
+        
+        .transaction-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 40px; }
+        .t-card { background: var(--card); padding: 12px 16px; border-radius: 18px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #1a1a1a; }
+        .t-left { display: flex; align-items: center; gap: 12px; }
+        .t-icon-box { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #000; font-size: 0.9rem; }
+        .t-name b { display: block; font-size: 0.85rem; margin-bottom: 2px; }
+        .t-name small { color: var(--text-dim); font-size: 0.65rem; }
+        .t-right { text-align: right; }
+        .t-val { font-weight: 700; font-size: 0.9rem; margin-bottom: 2px; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 100; justify-content: center; align-items: center; }
+        .modal-content { background: var(--card); width: 85%; max-width: 320px; padding: 30px; border-radius: 30px; border: 1px solid #333; }
+        .modal-content h3 { margin: 0 0 20px 0; font-size: 1.1rem; text-align: center; }
+        input { width: 100%; background: #000; border: 1px solid #333; padding: 15px; border-radius: 15px; color: #fff; margin-bottom: 15px; outline: none; transition: 0.3s; }
+        input:focus { border-color: var(--gold); }
+        .btn-confirm { background: var(--gold); color: #000; border: none; padding: 15px; width: 100%; border-radius: 15px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="user-profile">
+            <div class="dot"></div>
+            LORENA
+        </div>
+        <i class="fa-solid fa-ellipsis-vertical" style="color: var(--text-dim)"></i>
+    </header>
+
+    <div class="hero-card">
+        <small>Disponível para uso</small>
+        <h1 id="liquid-val">R$ 0,00</h1>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-item">
+            <small>Investido (Total)</small>
+            <b id="invest-val" style="color: var(--gold)">R$ 0,00</b>
+        </div>
+        <div class="stat-item">
+            <small>Gastos (Mês)</small>
+            <b id="expense-val" style="color: var(--expense)">R$ 0,00</b>
+        </div>
+    </div>
+
+    <div class="chart-area">
+        <div class="canvas-container">
+            <canvas id="mainChart"></canvas>
+        </div>
+        <div class="chart-info">
+            <span id="health-label">Status</span><br>
+            <b id="health-pct" style="font-size: 1.2rem;">0%</b>
+        </div>
+    </div>
+
+    <div class="actions">
+        <div class="btn" onclick="openModal('income')">
+            <i class="fa-solid fa-plus" style="color: var(--income)"></i>
+            <span>Receber</span>
+        </div>
+        <div class="btn" onclick="openModal('expense')">
+            <i class="fa-solid fa-minus" style="color: var(--expense)"></i>
+            <span>Gastar</span>
+        </div>
+        <div class="btn" onclick="openModal('invest')">
+            <i class="fa-solid fa-gem" style="color: var(--invest)"></i>
+            <span>Guardar</span>
+        </div>
+    </div>
+
+    <div class="list-header">
+        <b>ATIVIDADES</b>
+        <small style="color: var(--text-dim); font-size: 0.6rem;">VER TUDO</small>
+    </div>
+    
+    <div class="transaction-list" id="t-list">
+        </div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <h3 id="m-title">Nova Transação</h3>
+        <input type="text" id="m-desc" placeholder="O que é? (ex: Aluguel)">
+        <input type="number" id="m-amount" placeholder="Valor R$" step="0.01">
+        <button class="btn-confirm" onclick="saveData()">CONFIRMAR</button>
+        <button onclick="closeModal()" style="background:none; border:none; color:var(--text-dim); width:100%; margin-top:15px; font-size:0.8rem;">Voltar</button>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('elite_db_v10')) || { entries: [] };
+    let mode = 'income';
+    let chart;
+
+    function openModal(m) {
+        mode = m;
+        const labels = { income: 'Receber Capital', expense: 'Registrar Gasto', invest: 'Guardar p/ Reserva' };
+        document.getElementById('m-title').innerText = labels[m];
+        document.getElementById('modal').style.display = 'flex';
+        document.getElementById('m-desc').focus();
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    function updateUI() {
+        const list = document.getElementById('t-list');
+        list.innerHTML = '';
+        
+        let inc = 0, exp = 0, inv = 0;
+
+        db.entries.forEach((e, i) => {
+            if(e.type === 'income') inc += e.val;
+            else if(e.type === 'expense') exp += e.val;
+            else if(e.type === 'invest') inv += e.val;
+
+            const color = e.type === 'income' ? 'var(--income)' : (e.type === 'expense' ? 'var(--expense)' : 'var(--invest)');
+            const icon = e.type === 'income' ? 'fa-arrow-down-left' : (e.type === 'expense' ? 'fa-arrow-up-right' : 'fa-vault');
+
+            list.innerHTML += `
+                <div class="t-card">
+                    <div class="t-left">
+                        <div class="t-icon-box" style="color: ${color}"><i class="fa-solid ${icon}"></i></div>
+                        <div class="t-name"><b>${e.desc}</b><small>${e.date}</small></div>
+                    </div>
+                    <div class="t-right">
+                        <div class="t-val" style="color: ${color}">${e.type === 'income' ? '+' : '-'} R$ ${e.val.toFixed(2)}</div>
+                        <i class="fa-solid fa-trash" style="color: #222; font-size: 0.7rem;" onclick="removeEntry(${i})"></i>
+                    </div>
+                </div>`;
+        });
+
+        const liquid = inc - exp - inv;
+        document.getElementById('liquid-val').innerText = `R$ ${liquid.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+        document.getElementById('invest-val').innerText = `R$ ${inv.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+        document.getElementById('expense-val').innerText = `R$ ${exp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+
+        const health = inc > 0 ? Math.round(( (inc - exp) / inc ) * 100) : 0;
+        document.getElementById('health-pct').innerText = health + '%';
+        document.getElementById('health-pct').style.color = health > 50 ? 'var(--income)' : 'var(--expense)';
+
+        localStorage.setItem('elite_db_v10', JSON.stringify(db));
+        renderChart(exp, inv, liquid);
+    }
+
+    function saveData() {
+        const desc = document.getElementById('m-desc').value;
+        const val = parseFloat(document.getElementById('m-amount').value);
+        if(!desc || isNaN(val)) return alert("Dados inválidos");
+
+        db.entries.unshift({ desc, val, type: mode, date: new Date().toLocaleDateString('pt-BR') });
+        document.getElementById('m-desc').value = '';
+        document.getElementById('m-amount').value = '';
+        closeModal();
+        updateUI();
+    }
+
+    function removeEntry(i) { if(confirm("Remover registro?")) { db.entries.splice(i, 1); updateUI(); } }
+
+    function renderChart(e, i, l) {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        if(chart) chart.destroy();
+        chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [e, i, l > 0 ? l : 0],
+                    backgroundColor: ['#FF4B4B', '#00A3FF', '#2DFF73'],
+                    borderWidth: 0,
+                    cutout: '85%',
+                    borderRadius: 10
+                }]
+            },
+            options: { plugins: { legend: { display: false } }, animation: { duration: 800 } }
+        });
+    }
+
+    updateUI();
+</script>
+</body>
+</html>
